@@ -3,7 +3,7 @@
  * Der Trainingsplan steht in js/plan.js, das Speichern in js/store.js.
  */
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 
 const App = {
   tab: 'today',
@@ -358,6 +358,7 @@ function renderToday() {
         <p><b>Pausentag.</b> Muskeln wachsen in der Erholung – gut essen und schlafen.</p>
         <p>Die Pause zählt nicht als Unterbrechung deiner Serie.</p>
       </div>`;
+    if (info.wd === 0) html += reportCard();
     html += overrideSelect(info, day);
     return html;
   }
@@ -530,6 +531,15 @@ function foodSummary() {
     ${advice.status === 'stall' ? Nutrition.adviceCard() : ''}`;
 }
 
+function reportCard() {
+  return `
+    <div class="card">
+      <div class="card-head"><h2>Wochenbericht</h2></div>
+      <p class="hint">Fasst deine Woche zusammen. Kopieren, in Claude oder ChatGPT einfügen – die KI passt deinen Plan an.</p>
+      <button class="btn" data-act="report-open">Wochenbericht erstellen</button>
+    </div>`;
+}
+
 function backupHint() {
   const count = Object.keys(Store.data.workouts).length;
   if (count < 3) return '';
@@ -593,6 +603,8 @@ function renderSettings() {
       ${row('kcalGoal', 'Kalorienziel', 'kcal pro Tag', 'text', s.kcalGoal, 'inputmode="numeric"')}
       ${row('proteinGoal', 'Eiweißziel', 'g pro Tag (110–140)', 'text', s.proteinGoal, 'inputmode="numeric"')}
     </div>
+
+    ${reportCard()}
 
     <div class="card">
       <h2>Datensicherung</h2>
@@ -824,6 +836,7 @@ function onClick(e) {
 
   const act = t.dataset.act;
   if (/^(food|bw)-/.test(act) && Nutrition.click(act, t)) return;
+  if (/^report-/.test(act) && Report.click(act)) return;
   if (act === 'prev' || act === 'next') {
     App.date = addDays(App.date, act === 'prev' ? -1 : 1);
     render();
@@ -862,6 +875,7 @@ function onClick(e) {
 
 function onInput(e) {
   const t = e.target;
+  if (Report.input(t)) return;
   if (t.dataset.calc) {
     App.calcW = t.value;
     $('#calc-result').innerHTML = calcResult();
@@ -909,6 +923,7 @@ function render() {
   const view = $('#view');
   view.innerHTML = App.tab === 'settings' ? renderSettings()
     : App.tab === 'food' ? Nutrition.render()
+    : App.tab === 'report' ? Report.render()
     : renderToday();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === App.tab));
 }

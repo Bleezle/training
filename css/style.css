@@ -319,3 +319,15 @@ select, .field-select {
 .food-mini b { color: var(--text); }
 .custom-row .btn { width: auto; flex: 0 0 auto; padding: 0 20px; }
 .custom-row .field { min-width: 0; }
+
+/* ---------- Wochenbericht ---------- */
+.linkbtn { background: none; border: 0; padding: 4px 0; color: var(--accent); font-size: 15px; }
+textarea.note {
+  width: 100%; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); padding: 10px 12px; font-size: 16px; resize: vertical;
+}
+pre.report {
+  white-space: pre-wrap; word-break: break-word; margin: 8px 0 0;
+  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted);
+  max-height: 60vh; overflow: auto;
+}
