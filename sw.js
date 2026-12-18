@@ -4,7 +4,7 @@
  * sonst sieht das iPhone die neuen Dateien nicht.
  */
 
-const CACHE = 'trainingsapp-v1';
+const CACHE = 'trainingsapp-v2';
 
 const FILES = [
   './',
