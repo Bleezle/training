@@ -3,12 +3,14 @@
  * Der Trainingsplan steht in js/plan.js, das Speichern in js/store.js.
  */
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 
 const App = {
   tab: 'today',
   date: todayKey(),
-  lastSeenToday: todayKey()
+  lastSeenToday: todayKey(),
+  calcD: 2,   // Scheibenrechner: 1 oder 2 Hanteln
+  calcW: ''
 };
 
 const TYPE_TITLES = {
@@ -200,6 +202,113 @@ function updateDoneFlag(info) {
   return !wasDone && d.done;
 }
 
+/* ---------- Scheibenrechner ---------- */
+
+// Alle möglichen Hantelgewichte. dumbbells = wie viele Hanteln gleichzeitig beladen werden (1 oder 2).
+// Jede Hantel hat 2 Seiten, also bekommt jede Seite höchstens Stückzahl / (2 × Hanteln) Scheiben jeder Sorte.
+function plateOptions(dumbbells) {
+  const s = Store.data.settings;
+  const types = Object.keys(s.plates).map(Number).filter(t => t > 0).sort((a, b) => b - a);
+  const avail = types.map(t => Math.floor((s.plates[String(t)] || 0) / (2 * dumbbells)));
+  const maxSide = s.maxPlatesPerSide || 3;
+  const byLoad = new Map();
+
+  (function walk(idx, plates) {
+    if (idx === types.length) {
+      const load = Math.round(plates.reduce((a, b) => a + b, 0) * 100) / 100;
+      const old = byLoad.get(load);
+      if (!old || plates.length < old.length) byLoad.set(load, plates.slice());
+      return;
+    }
+    for (let n = 0; n <= avail[idx] && plates.length + n <= maxSide; n++) {
+      walk(idx + 1, plates.concat(Array(n).fill(types[idx])));
+    }
+  })(0, []);
+
+  const grip = s.gripWeight || 0;
+  return [...byLoad.entries()]
+    .map(([load, plates]) => ({ total: Math.round((grip + 2 * load) * 100) / 100, plates }))
+    .sort((a, b) => a.total - b.total);
+}
+
+function platesFor(weight, dumbbells) {
+  if (weight == null) return null;
+  return plateOptions(dumbbells).find(o => Math.abs(o.total - weight) < 0.01) || null;
+}
+
+function nextStep(weight, dumbbells) {
+  return plateOptions(dumbbells).find(o => o.total > weight + 0.01) || null;
+}
+
+function nearestStep(weight, dumbbells) {
+  const opts = plateOptions(dumbbells);
+  return opts.reduce((best, o) => (Math.abs(o.total - weight) < Math.abs(best.total - weight) ? o : best), opts[0]);
+}
+
+function platesText(opt) {
+  return opt.plates.length ? opt.plates.map(fmt).join(' + ') : 'keine (nur Griff)';
+}
+
+/* ---------- Progression ---------- */
+
+// Vorschlag fürs nächste Mal, wenn beim letzten Mal in allen Sätzen die obere Wdh.-Zahl geschafft wurde
+function progression(exId, info) {
+  const ex = PLAN.exercises[exId];
+  const last = lastEntry(exId, info.key);
+  if (!last) return null;
+  const top = ex.progressAt || ex.max;
+  if (top == null || ex.kind === 'check' || ex.kind === 'cardio') return null;
+
+  const done = last.entry.sets.filter(s => s && s.done);
+  const needed = setCount(exId, dayInfo(last.date));
+  if (done.length < needed) return null;
+  if (!done.every(s => (s.r || 0) >= top)) return null;
+
+  const reason = ex.kind === 'time'
+    ? `Letztes Mal in allen Sätzen ${top} s geschafft.`
+    : `Letztes Mal in allen Sätzen ${top} Wdh. geschafft.`;
+
+  if (ex.kind === 'weight') {
+    const w = Math.max(...done.map(s => s.w || 0));
+    const nxt = nextStep(w, ex.dumbbells || 2);
+    if (nxt) return { type: 'weight', weight: nxt.total, from: w, plates: nxt, reason };
+    return { type: 'hint', reason, text: 'Mehr geht mit deinen Scheiben nicht. Langsamer absenken (3 s) oder 1–2 Wdh. mehr.' };
+  }
+  if (ex.variants) {
+    const idx = ex.variants.indexOf(last.entry.variant);
+    if (idx >= 0 && idx < ex.variants.length - 1) {
+      return { type: 'variant', variant: ex.variants[idx + 1], reason };
+    }
+  }
+  if (ex.progressHint) return { type: 'hint', reason, text: ex.progressHint };
+  return null;
+}
+
+function progressionHtml(p) {
+  if (!p) return '';
+  let what;
+  if (p.type === 'weight') {
+    what = `Steigern: <b>${fmt(p.from)} → ${fmt(p.weight)} kg</b>`;
+  } else if (p.type === 'variant') {
+    what = `Nächste Stufe: <b>${esc(p.variant)}</b>`;
+  } else {
+    what = esc(p.text);
+  }
+  return `<div class="prog"><span class="prog-ico">⬆</span><div>${what}<span class="prog-why">${esc(p.reason)}</span></div></div>`;
+}
+
+// Zeile "Scheiben pro Seite" unter einer Gewichtsübung
+function plateLine(exId, weight) {
+  const ex = PLAN.exercises[exId];
+  if (ex.kind !== 'weight' || weight == null) return '';
+  const d = ex.dumbbells || 2;
+  const hanteln = d === 1 ? '1 Hantel' : '2 Hanteln';
+  const opt = platesFor(weight, d);
+  if (opt) return `${fmt(weight)} kg (${hanteln}) → pro Seite: <b>${esc(platesText(opt))}</b>`;
+  const near = nearestStep(weight, d);
+  return `${fmt(weight)} kg geht nicht genau. Am nächsten: <b>${fmt(near.total)} kg</b> (pro Seite: ${esc(platesText(near))})`;
+}
+
 /* ---------- Ansicht: Heute ---------- */
 
 function renderToday() {
@@ -304,10 +413,12 @@ function exerciseCard(id, info, day) {
   const last = lastEntry(id, info.key);
   const lastSets = last ? last.entry.sets.filter(s => s && s.done) : [];
   const doneCount = entry.sets.slice(0, n).filter(s => s && s.done).length;
+  const prog = progression(id, info);
 
   let variantHtml = '';
   if (ex.variants) {
-    const current = entry.variant || (last && last.entry.variant) || ex.variants[ex.defaultVariant || 0];
+    const current = entry.variant || (prog && prog.type === 'variant' && prog.variant)
+      || (last && last.entry.variant) || ex.variants[ex.defaultVariant || 0];
     variantHtml = `
       <div class="variant">
         <select data-act="variant" data-ex="${id}" aria-label="Variante">
@@ -333,12 +444,14 @@ function exerciseCard(id, info, day) {
     if (ex.kind === 'weight') {
       // Vorschlag: Gewicht des vorigen Satzes heute, sonst vom letzten Mal
       const prev = i > 0 ? entry.sets[i - 1] : null;
-      const wRef = prev && prev.w != null ? prev.w : ref.w;
+      const startW = prog && prog.type === 'weight' ? prog.weight : ref.w;
+      const wRef = prev && prev.w != null ? prev.w : startW;
       const wPh = wRef != null ? fmt(wRef) : '';
       fields += field(id, i, 'w', s.w, wPh, 'kg', 'decimal');
     }
     let rPh;
     if (ex.kind === 'cardio') rPh = PLAN.ergoMinutes(info.week);
+    else if (prog && ex.max !== null) rPh = ex.min; // nach dem Steigern wieder unten anfangen
     else if (ref.r != null) rPh = ref.r;
     else rPh = ex.max !== null ? ex.min : '';
     const unit = ex.kind === 'time' ? 's' : ex.kind === 'cardio' ? 'min' : 'Wdh';
@@ -352,12 +465,23 @@ function exerciseCard(id, info, day) {
     <div class="card ${doneCount === n ? 'is-done' : ''}" id="ex-${id}">
       <div class="card-head"><h2>${esc(ex.name)}</h2><span class="target">${esc(targetText(id, info))}</span></div>
       ${last ? `<div class="last">${lastText(id, last)}</div>` : ''}
+      ${progressionHtml(prog)}
       ${variantHtml}
+      ${ex.kind === 'weight' ? `<div class="plates" data-plates="${id}">${plateLine(id, currentWeight(id, entry, prog, lastSets))}</div>` : ''}
       <div class="sets">${rows}</div>
       <details class="howto"><summary>So geht's</summary>
         <ul>${ex.howto.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
       </details>
     </div>`;
+}
+
+// Gewicht, für das die Scheiben angezeigt werden: eingetragen > Vorschlag > letztes Mal
+function currentWeight(id, entry, prog, lastSets) {
+  const typed = entry.sets.find(s => s && s.w != null);
+  if (typed) return typed.w;
+  if (prog && prog.type === 'weight') return prog.weight;
+  const l = lastSets.find(s => s.w != null);
+  return l ? l.w : null;
 }
 
 function field(id, i, key, value, placeholder, unit, mode) {
@@ -431,7 +555,21 @@ function renderSettings() {
       ${row('plate-2', 'Scheiben 2 kg', 'Stück gesamt', 'text', s.plates['2'], 'inputmode="numeric"')}
       ${row('plate-2.5', 'Scheiben 2,5 kg', 'Stück gesamt', 'text', s.plates['2.5'], 'inputmode="numeric"')}
       ${row('maxPlatesPerSide', 'Max. Scheiben pro Seite', '', 'text', s.maxPlatesPerSide, 'inputmode="numeric"')}
-      <p class="hint">Der Scheibenrechner kommt in einem der nächsten Schritte.</p>
+    </div>
+
+    <div class="card">
+      <h2>Scheibenrechner</h2>
+      <div class="seg">
+        <button class="${App.calcD === 1 ? 'on' : ''}" data-act="calc-d" data-d="1">1 Hantel</button>
+        <button class="${App.calcD === 2 ? 'on' : ''}" data-act="calc-d" data-d="2">2 Hanteln</button>
+      </div>
+      <div class="form-row" style="border-top:0">
+        <label for="calc-w">Wunschgewicht<span class="help">kg pro Hantel</span></label>
+        <input id="calc-w" data-calc="w" type="text" inputmode="decimal" value="${esc(App.calcW)}" placeholder="z. B. 8">
+      </div>
+      <div class="calc-result" id="calc-result">${calcResult()}</div>
+      <p class="hint">Alle möglichen Gewichte pro Hantel:</p>
+      <div class="steps">${plateOptions(App.calcD).map(o => `<span>${fmt(o.total)}</span>`).join('')}</div>
     </div>
 
     <div class="card">
@@ -468,6 +606,15 @@ function saveSetting(key, raw) {
     s[key] = n;
   }
   Store.save();
+}
+
+function calcResult() {
+  const w = parseNum(App.calcW);
+  if (w === null) return '<span class="hint">Gewicht eingeben, dann siehst du die Scheiben pro Seite.</span>';
+  const exact = platesFor(w, App.calcD);
+  if (exact) return `Pro Seite: <b>${esc(platesText(exact))}</b>`;
+  const near = nearestStep(w, App.calcD);
+  return `${fmt(w)} kg geht nicht genau. Am nächsten: <b>${fmt(near.total)} kg</b><br>Pro Seite: ${esc(platesText(near))}`;
 }
 
 /* ---------- Export / Import ---------- */
@@ -685,6 +832,9 @@ function onClick(e) {
     if (d.done) toast('Als erledigt markiert 💪');
     Store.save();
     render();
+  } else if (act === 'calc-d') {
+    App.calcD = Number(t.dataset.d);
+    render();
   } else if (act === 'export') {
     exportData();
   } else if (act === 'import') {
@@ -694,12 +844,22 @@ function onClick(e) {
 
 function onInput(e) {
   const t = e.target;
+  if (t.dataset.calc) {
+    App.calcW = t.value;
+    $('#calc-result').innerHTML = calcResult();
+    return;
+  }
   if (t.dataset.field) {
     const entry = getEntry(App.date, t.dataset.ex, true);
     const i = Number(t.dataset.i);
     const s = entry.sets[i] || (entry.sets[i] = {});
     s[t.dataset.field] = parseNum(t.value);
     Store.save();
+    if (t.dataset.field === 'w') {
+      const line = document.querySelector(`[data-plates="${t.dataset.ex}"]`);
+      const w = s.w != null ? s.w : parseNum(t.placeholder);
+      if (line) line.innerHTML = plateLine(t.dataset.ex, w);
+    }
   }
 }
 
@@ -708,7 +868,7 @@ function onChange(e) {
   if (t.dataset.setting) {
     saveSetting(t.dataset.setting, t.value);
     toast('Gespeichert');
-    if (t.dataset.setting === 'startDate') render();
+    if (t.dataset.setting !== 'restSeconds') render();
   } else if (t.dataset.act === 'variant') {
     getEntry(App.date, t.dataset.ex, true).variant = t.value;
     Store.save();

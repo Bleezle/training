@@ -98,6 +98,34 @@ button { cursor: pointer; }
 .last b { color: var(--text); font-weight: 600; }
 .hint { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
 
+.prog {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-top: 10px; padding: 10px 12px; border-radius: 14px;
+  background: var(--done); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: 15px;
+}
+.prog-ico {
+  flex: 0 0 26px; height: 26px; border-radius: 13px; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px;
+}
+.prog-why { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.plates { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.plates b { color: var(--text); }
+
+.calc-result { margin-top: 10px; font-size: 16px; }
+.calc-result b { color: var(--accent); font-size: 20px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.steps span {
+  padding: 4px 9px; border-radius: 999px; background: var(--surface-2);
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.seg { display: flex; gap: 6px; margin-top: 8px; }
+.seg button {
+  flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); font-size: 15px;
+}
+.seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
 details.howto { margin-top: 8px; }
 details.howto summary {
   color: var(--accent); font-size: 15px; list-style: none; padding: 6px 0; cursor: pointer;

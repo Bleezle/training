@@ -1,0 +1,4 @@
+# Nur die App-Dateien kommen zu GitHub (Repository ist öffentlich).
+# Persönliche Projektnotizen und KI-Dateien bleiben lokal.
+*.md
+.claude/

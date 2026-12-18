@@ -19,6 +19,8 @@
  *   dumbbells 1 oder 2 (für den Scheibenrechner)
  *   variants Steigerungsstufen bei Körpergewichtsübungen (leicht → schwer)
  *   defaultVariant  Startstufe (Index in variants, Standard 0)
+ *   progressAt   ab dieser Wdh.-Zahl in allen Sätzen steigern (Standard: max)
+ *   progressHint Steigerungs-Tipp, wenn es kein Gewicht/keine Variante gibt
  *   howto    Ausführung (Liste von Stichpunkten)
  */
 
@@ -97,7 +99,7 @@ const PLAN = {
       ]
     },
     'pullup': {
-      name: 'Klimmzüge', kind: 'reps', sets: 3, min: 1, max: null,
+      name: 'Klimmzüge', kind: 'reps', sets: 3, min: 1, max: null, progressAt: 8,
       variants: ['Nur langsam ablassen (3–5 s)', 'Mit Band', 'Ohne Hilfe'],
       howto: [
         'Obergriff etwas breiter als schulterbreit.',
@@ -139,6 +141,7 @@ const PLAN = {
     },
     'dead-bug': {
       name: 'Dead Bug', kind: 'reps', sets: 3, min: 8, max: 10, perSide: true,
+      progressHint: 'Langsamer ausführen (3 s pro Bewegung) oder Arme und Beine weiter strecken.',
       howto: [
         'Rückenlage, Arme senkrecht nach oben, Knie 90° über der Hüfte.',
         'Unteren Rücken in den Boden drücken – das ist der wichtigste Punkt.',
@@ -188,6 +191,7 @@ const PLAN = {
     },
     'face-pull': {
       name: 'Face Pulls mit Band', kind: 'reps', sets: 3, min: 15, max: 20,
+      progressHint: 'Stärkeres Band nehmen oder weiter weg stellen.',
       howto: [
         'Band auf Kopfhöhe befestigen (z. B. Türklinke/Stange), Enden greifen.',
         'Richtung Gesicht ziehen, Ellbogen hoch und weit nach außen.',
@@ -206,6 +210,7 @@ const PLAN = {
     },
     'hanging-knee-raise': {
       name: 'Knieheben hängend', kind: 'reps', sets: 3, min: 8, max: 12,
+      progressHint: 'Beine gestreckter heben oder oben 1 s halten.',
       howto: [
         'An der Klimmzugstange hängen, Schultern leicht aktiv (nicht komplett locker).',
         'Knie Richtung Brust ziehen, Becken dabei leicht einrollen.',
@@ -257,6 +262,7 @@ const PLAN = {
     },
     'plank': {
       name: 'Plank', kind: 'time', sets: 3, fixedSets: true, min: 30, max: 45,
+      progressHint: 'Länger halten (bis 60 s) oder Ellbogen etwas weiter nach vorne.',
       howto: [
         'Unterarmstütz, Ellbogen unter den Schultern.',
         'Bauch und Po anspannen, Körper gerade – nicht durchhängen.',
