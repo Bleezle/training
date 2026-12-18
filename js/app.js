@@ -3,14 +3,15 @@
  * Der Trainingsplan steht in js/plan.js, das Speichern in js/store.js.
  */
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 
 const App = {
   tab: 'today',
   date: todayKey(),
   lastSeenToday: todayKey(),
   calcD: 2,   // Scheibenrechner: 1 oder 2 Hanteln
-  calcW: ''
+  calcW: '',
+  foodEdit: false // Essen: Vorlagen-Bearbeitung offen
 };
 
 const TYPE_TITLES = {
@@ -337,6 +338,7 @@ function renderToday() {
     </header>`;
 
   html += backupHint();
+  html += foodSummary();
 
   if (info.type === 'before') {
     html += `
@@ -512,6 +514,20 @@ function overrideSelect(info, day) {
         </select>
       </div>
     </div>`;
+}
+
+// Kleine Essens-Übersicht auf der Heute-Seite (nur für heute)
+function foodSummary() {
+  if (App.date !== todayKey()) return '';
+  const s = Store.data.settings;
+  const t = Nutrition.totals(App.date);
+  const advice = Nutrition.weightAdvice();
+  return `
+    <button class="card food-mini" data-tab="food">
+      <span>🍽 Essen heute</span>
+      <span><b>${num(t.kcal)}</b> / ${num(s.kcalGoal)} kcal · <b>${num(t.protein)}</b> / ${num(s.proteinGoal)} g</span>
+    </button>
+    ${advice.status === 'stall' ? Nutrition.adviceCard() : ''}`;
 }
 
 function backupHint() {
@@ -792,7 +808,8 @@ function onClick(e) {
 
   if (t.dataset.tab) {
     App.tab = t.dataset.tab;
-    if (App.tab === 'today') App.date = todayKey();
+    if (App.tab !== 'settings') App.date = todayKey();
+    App.foodEdit = false;
     render();
     window.scrollTo(0, 0);
     return;
@@ -806,6 +823,7 @@ function onClick(e) {
   }
 
   const act = t.dataset.act;
+  if (/^(food|bw)-/.test(act) && Nutrition.click(act, t)) return;
   if (act === 'prev' || act === 'next') {
     App.date = addDays(App.date, act === 'prev' ? -1 : 1);
     render();
@@ -865,6 +883,7 @@ function onInput(e) {
 
 function onChange(e) {
   const t = e.target;
+  if (Nutrition.change(t)) return;
   if (t.dataset.setting) {
     saveSetting(t.dataset.setting, t.value);
     toast('Gespeichert');
@@ -888,12 +907,15 @@ function onChange(e) {
 
 function render() {
   const view = $('#view');
-  view.innerHTML = App.tab === 'settings' ? renderSettings() : renderToday();
+  view.innerHTML = App.tab === 'settings' ? renderSettings()
+    : App.tab === 'food' ? Nutrition.render()
+    : renderToday();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === App.tab));
 }
 
 function init() {
   Store.load();
+  Nutrition.seed();
   Store.requestPersist();
 
   document.addEventListener('click', onClick);

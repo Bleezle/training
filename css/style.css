@@ -270,3 +270,52 @@ select, .field-select {
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px;
   font-size: 15px; z-index: 50; box-shadow: 0 6px 24px rgba(0,0,0,.3);
 }
+
+/* ---------- Essen ---------- */
+.meter + .meter { margin-top: 14px; }
+.meter-head { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+.meter-head b { color: var(--text); font-size: 18px; }
+.meter .progress { height: 10px; border-radius: 5px; margin-top: 6px; }
+
+.food-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.food-btn {
+  min-height: 72px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2);
+  text-align: left; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+}
+.food-btn:active { background: var(--done); border-color: var(--accent); }
+.food-name { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.food-val { color: var(--muted); font-size: 13px; }
+
+.entries { list-style: none; margin: 6px 0 0; padding: 0; }
+.entries li {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); min-height: 52px;
+}
+.entries li:first-child { border-top: 0; }
+.e-time { color: var(--muted); font-size: 13px; width: 52px; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.e-name { flex: 1; }
+.e-val { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.e-del {
+  flex: 0 0 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: none; color: var(--muted); font-size: 16px;
+}
+
+.custom { display: grid; gap: 8px; margin-top: 8px; }
+.custom > input, .tpl-row > input {
+  width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); padding: 0 12px; font-size: 17px;
+}
+.custom-row { display: flex; gap: 8px; align-items: center; }
+.custom-row .field { flex: 1; }
+.custom-row .field input { padding-right: 60px; }
+.custom .btn { margin: 4px 0 0; }
+.tick { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; min-height: 44px; }
+.tick input { width: 22px; height: 22px; accent-color: var(--accent); }
+.tpl-row { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+
+.food-mini {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  text-align: left; font-size: 14px; color: var(--muted); min-height: 52px; padding: 10px 14px;
+}
+.food-mini b { color: var(--text); }
+.custom-row .btn { width: auto; flex: 0 0 auto; padding: 0 20px; }
+.custom-row .field { min-width: 0; }

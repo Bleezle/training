@@ -4,7 +4,7 @@
  * sonst sieht das iPhone die neuen Dateien nicht.
  */
 
-const CACHE = 'trainingsapp-v3';
+const CACHE = 'trainingsapp-v4';
 
 const FILES = [
   './',
@@ -13,6 +13,8 @@ const FILES = [
   './css/style.css',
   './js/plan.js',
   './js/store.js',
+  './js/foods.js',
+  './js/nutrition.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
